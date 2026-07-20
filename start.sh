@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-MODEL_ID="unsloth/Qwen3.6-35B-A3B-NVFP4"
-IMAGE="vllm/vllm-openai:v0.24.0"
+MODEL_ID="nvidia/Qwen3.6-35B-A3B-NVFP4"
+IMAGE="vllm/vllm-openai:v0.25.1-aarch64"
 CONTAINER_NAME="qwen36-35b-a3b-nvfp4-vllm"
 HOST="0.0.0.0"
-PORT="8888"
+PORT="8000"
 PID_FILE=".vllm.pid"
 LOG_FILE=".vllm.log"
 WORK_DIR="$(pwd)"
-HF_HOME="${WORK_DIR}/.cache/huggingface"
-TRITON_CACHE_DIR="${WORK_DIR}/.cache/triton"
+HF_HOME="${HOME}/.cache/huggingface"
+TRITON_CACHE_DIR="${HOME}/.cache/triton"
 READY_URL="http://127.0.0.1:${PORT}/v1/models"
 CHAT_URL="http://127.0.0.1:${PORT}/v1/chat/completions"
 
@@ -55,32 +55,21 @@ docker run -d \
   -e HF_TOKEN="${HF_TOKEN:-}" \
   -v "${HF_HOME}:/root/.cache/huggingface" \
   -v "${TRITON_CACHE_DIR}:/root/.triton" \
-  -v "${WORK_DIR}/chat_template.jinja:/workspace/chat_template.jinja" \
   -v "${WORK_DIR}:/workspace" \
   "${IMAGE}" \
   "${MODEL_ID}" \
     --host "${HOST}" \
     --port "${PORT}" \
     --tensor-parallel-size 1 \
-    --trust-remote-code \
-    --attention-backend flashinfer \
-    --moe-backend marlin \
-    --gpu-memory-utilization 0.4 \
-    --max-model-len 262144 \
-    --max-num-seqs 4 \
-    --max-num-batched-tokens 8192 \
-    --enable-chunked-prefill \
-    --async-scheduling \
-    --enable-prefix-caching \
-    --limit-mm-per-prompt '{"image":4}' \
-    --allowed-media-domains '*' \
-    --speculative-config '{"method":"mtp","num_speculative_tokens":3,"moe_backend":"triton"}' \
-    --load-format fastsafetensors \
+    --quantization modelopt \
+    --kv-cache-dtype fp8 \
+    --max-model-len 65536 \
+    --max-num-seqs 8 \
+    --max-num-batched-tokens 4096 \
+    --gpu-memory-utilization 0.85 \
     --reasoning-parser qwen3 \
-    --chat-template /workspace/chat_template.jinja \
-    --default-chat-template-kwargs '{"enable_thinking":true,"preserve_thinking":true}' \
-    --tool-call-parser qwen3_coder \
-    --enable-auto-tool-choice \
+    --speculative-config '{"method":"mtp","num_speculative_tokens":3}' \
+    --enable-prefix-caching --trust-remote-code
   >/dev/null
 
 container_id="$(docker inspect -f '{{.Id}}' "${CONTAINER_NAME}")"
