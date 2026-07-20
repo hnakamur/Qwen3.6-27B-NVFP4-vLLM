@@ -69,7 +69,9 @@ docker run -d \
     --gpu-memory-utilization 0.85 \
     --reasoning-parser qwen3 \
     --speculative-config '{"method":"mtp","num_speculative_tokens":3}' \
-    --enable-prefix-caching --trust-remote-code
+    --enable-prefix-caching --trust-remote-code \
+    --tool-call-parser qwen3_coder \
+    --enable-auto-tool-choice \
   >/dev/null
 
 container_id="$(docker inspect -f '{{.Id}}' "${CONTAINER_NAME}")"
