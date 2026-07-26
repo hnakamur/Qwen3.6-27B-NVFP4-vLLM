@@ -60,7 +60,7 @@ This repo bundles a ready-to-run Docker container, a custom chat template, and s
 │  │  Docker Container: vllm/vllm-openai:nightly  │    │
 │  │                                              │    │
 │  │  Qwen3.6-27B-NVFP4                            │    │
-│  │  vLLM Server ← OpenAI API on :8888           │    │
+│  │  vLLM Server ← OpenAI API on :8000           │    │
 │  └──────────────────────────────────────────────┘    │
 └──────────────────────────────────────────────────────┘
 ```
